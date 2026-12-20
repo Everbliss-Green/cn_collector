@@ -7,33 +7,74 @@
 <style>
   :root {
     color-scheme: light;
-    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
-    --border: rgba(11,11,11,0.10); --s1: #257de0; --btn: #191919; --btn-ink: #ffffff;
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666; --ink-3: #8a8a8a;
+    --border: rgba(11,11,11,0.10); --s1: #257de0; --s1-bg: #eef4fb;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
-      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
-      --border: rgba(255,255,255,0.10); --s1: #338ced; --btn: #efefef; --btn-ink: #191919;
+      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --ink-3: #7a7a7a;
+      --border: rgba(255,255,255,0.10); --s1: #338ced; --s1-bg: #13253a;
     }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--page); color: var(--ink);
          font: 15px/1.5 system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif; }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 24px 60px; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 32px 24px 64px; }
   .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-  h1 { font-size: 28px; margin: 0; }
+  h1 { font-size: 30px; margin: 0; }
   .sub { color: var(--ink-2); margin: 4px 0 0; }
+  .browser { display: inline-block; margin-top: 12px; font-size: 13px; color: var(--ink-2);
+             background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 3px 12px; }
   button { font: inherit; font-size: 14px; border-radius: 8px; padding: 6px 14px; cursor: pointer;
            border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
-  .tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 28px; }
-  a.tool { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit;
-           background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
-  a.tool:hover, a.tool:focus-visible { border-color: var(--s1); outline: none; }
-  a.tool h2 { margin: 0; font-size: 20px; }
-  a.tool p { margin: 0; color: var(--ink-2); flex: 1; }
-  a.tool .go { color: var(--s1); font-weight: 700; }
-  a.tool.main { border-width: 2px; }
+  section { margin-top: 40px; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  h2.sec { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin: 0; }
+  .sec-sub { color: var(--ink-3); font-size: 13px; }
+  a { color: var(--s1); }
+
+  /* Tools: big cards */
+  .tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; }
+  .tool { position: relative; display: flex; flex-direction: column; gap: 10px;
+          background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+  .tool:hover, .tool:focus-within { border-color: var(--s1); }
+  .tool h3 { margin: 0; font-size: 21px; }
+  .tool h3 a { color: inherit; text-decoration: none; }
+  .tool h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 14px; } /* whole card clickable */
+  .tool h3 a:focus-visible { outline: none; }
+  .tool p { margin: 0; color: var(--ink-2); flex: 1; }
+  .tool .who { font-size: 12px; font-weight: 700; color: var(--s1); text-transform: uppercase; letter-spacing: .06em; }
+  .tool .go { color: var(--s1); font-weight: 700; }
+  .tool .extra { position: relative; z-index: 1; display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { font-size: 13px; text-decoration: none; background: var(--s1-bg); color: var(--s1);
+          border-radius: 999px; padding: 4px 12px; font-weight: 600; }
+  .chip:hover { text-decoration: underline; }
+
+  /* Documentation: list rows */
+  .list { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; overflow-x: auto; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 8px 20px; align-items: center; padding: 16px 20px; }
+  .row + .row { border-top: 1px solid var(--border); }
+  .row h3 { margin: 0; font-size: 16px; }
+  .row p { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; }
+  .links { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .links a { font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border);
+             border-radius: 8px; padding: 5px 11px; color: var(--ink); white-space: nowrap; }
+  .links a:hover { border-color: var(--s1); color: var(--s1); }
+  .links a.primary { background: var(--s1); border-color: var(--s1); color: #fff; }
+
+  /* Firmware table */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 12px; padding: 12px 20px 8px; }
+  td { padding: 10px 20px; border-top: 1px solid var(--border); vertical-align: top; }
+  td.desc { color: var(--ink-2); font-size: 13px; }
+  td.name, td.mono { white-space: nowrap; }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
+  @media (max-width: 640px) {
+    .row { grid-template-columns: 1fr; } .links { justify-content: flex-start; }
+    td.desc, th.desc { display: none; }
+    td.name, td.mono { white-space: normal; } td, th { padding-left: 14px; padding-right: 14px; }
+  }
 </style>
 </head>
 <body>
@@ -42,44 +83,93 @@
     <div>
       <h1 data-i18n="home.title">RFTag tools</h1>
       <p class="sub" data-i18n="home.sub"></p>
+      <span class="browser" data-i18n="home.browser"></span>
     </div>
     <button id="lang">繁體中文</button>
   </div>
-  <div class="tools">
-    <a class="tool main" href="update.html">
-      <h2 data-i18n="home.update">Firmware update</h2>
-      <p data-i18n="home.updateDesc"></p>
-      <span class="go"><span data-i18n="home.open">Open</span> →</span>
-    </a>
-    <a class="tool" href="update-guide.html">
-      <h2 data-i18n="ug.title">Firmware update guide</h2>
-      <p data-i18n="home.ugDesc"></p>
-      <span class="go"><span data-i18n="home.open">Open</span> →</span>
-    </a>
-    <a class="tool" href="collector.html">
-      <h2 data-i18n="home.collector">C/N0 collector</h2>
-      <p data-i18n="home.collectorDesc"></p>
-      <span class="go"><span data-i18n="home.open">Open</span> →</span>
-    </a>
-    <a class="tool" href="guide.html">
-      <h2 data-i18n="home.guide">Collector guide</h2>
-      <p data-i18n="home.guideDesc"></p>
-      <span class="go"><span data-i18n="home.open">Open</span> →</span>
-    </a>
-  </div>
+
+  <section>
+    <div class="sec-head"><h2 class="sec" data-i18n="home.tools">Tools</h2><span class="sec-sub" data-i18n="home.toolsSub"></span></div>
+    <div class="tools">
+      <div class="tool">
+        <span class="who" data-i18n="home.updateWho"></span>
+        <h3><a data-page="update.html" data-i18n="home.update">Firmware update</a></h3>
+        <p data-i18n="home.updateDesc"></p>
+        <div class="extra"><a class="chip" data-page="update.html" data-q="fw=gnss-test" data-i18n="home.factoryLink"></a></div>
+        <span class="go"><span data-i18n="home.open">Open</span> →</span>
+      </div>
+      <div class="tool">
+        <span class="who" data-i18n="home.collectorWho"></span>
+        <h3><a data-page="collector.html" data-i18n="home.collector">C/N0 collector</a></h3>
+        <p data-i18n="home.collectorDesc"></p>
+        <span class="go"><span data-i18n="home.open">Open</span> →</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2 class="sec" data-i18n="home.docs">Documentation</h2><span class="sec-sub" data-i18n="home.docsSub"></span></div>
+    <div class="list">
+      <div class="row">
+        <div><h3 data-i18n="ug.title"></h3><p data-i18n="home.ugDesc"></p></div>
+        <div class="links">
+          <a class="primary" data-page="update-guide.html" data-i18n="home.read"></a>
+          <a data-pdf="docs/RFTag_Firmware_Update_Guide_{lang}.pdf" data-i18n="home.pdf"></a>
+          <a href="docs/RFTag_Firmware_Update_Demo.mp4" data-i18n="home.video"></a>
+        </div>
+      </div>
+      <div class="row">
+        <div><h3 data-i18n="home.guide"></h3><p data-i18n="home.guideDesc"></p></div>
+        <div class="links">
+          <a class="primary" data-page="guide.html" data-i18n="home.read"></a>
+          <a data-pdf="docs/RFTag_CN0_Collector_Guide_{lang}.pdf" data-i18n="home.pdf"></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2 class="sec" data-i18n="home.fw">Published firmware</h2><span class="sec-sub" data-i18n="home.fwSub"></span></div>
+    <div class="list">
+      <table>
+        <thead><tr><th data-i18n="home.fwName"></th><th data-i18n="home.fwVer"></th><th class="desc" data-i18n="home.fwFor"></th><th></th></tr></thead>
+        <tbody id="fw"><tr><td colspan="4" class="desc" data-i18n="home.fwLoading"></td></tr></tbody>
+      </table>
+    </div>
+  </section>
 </div>
 <script type="module">
-import { t, applyI18n, toggleLang, onLangChange, getLang } from "./i18n.js?v=20261220";
-// Keep ?lang= on the links so a page opened from here stays in the same language.
+import { t, applyI18n, toggleLang, onLangChange, getLang } from "./i18n.js?v=20261220b";
+let catalog = null;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const page = (p, q = "") => `${p}?${q ? q + "&" : ""}lang=${getLang()}`;
+
+function renderFw() {
+  const tb = document.getElementById("fw");
+  if (!catalog) return;
+  const L = getLang();
+  tb.innerHTML = catalog.firmware.map((f) => `<tr>
+      <td class="name"><b>${esc(f.name[L] || f.name.en)}</b></td>
+      <td class="mono">${esc(f.version)}</td>
+      <td class="desc">${esc(f.desc[L] || f.desc.en)}</td>
+      <td><div class="links"><a href="${page("update.html", "fw=" + encodeURIComponent(f.id))}">${esc(t("home.install"))}</a></div></td>
+    </tr>`).join("");
+}
+
+// Keep ?lang= on every link so the page opened from here stays in the same language.
 const relabel = () => {
   applyI18n();
   document.getElementById("lang").textContent = t("lang.switch");
   document.title = t("home.title");
-  for (const a of document.querySelectorAll("a.tool")) a.href = `${a.getAttribute("href").split("?")[0]}?lang=${getLang()}`;
+  for (const a of document.querySelectorAll("a[data-page]")) a.href = page(a.dataset.page, a.dataset.q);
+  for (const a of document.querySelectorAll("a[data-pdf]")) a.href = a.dataset.pdf.replace("{lang}", getLang());
+  renderFw();
 };
 relabel();
 document.getElementById("lang").onclick = toggleLang;
 onLangChange(relabel);
+fetch("firmware/catalog.json", { cache: "no-cache" }).then((r) => r.json()).then((c) => { catalog = c; renderFw(); })
+  .catch(() => { document.getElementById("fw").innerHTML = `<tr><td colspan="4" class="desc">${esc(t("home.fwFail"))}</td></tr>`; });
 </script>
 </body>
 </html>
