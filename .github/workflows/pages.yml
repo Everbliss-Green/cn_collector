@@ -1,0 +1,54 @@
+# Deploys the RFTag GNSS C/N0 web collector (this repo's root), including the
+# -collect firmware in firmware/, to GitHub Pages.
+#
+# One-time setup: repo Settings -> Pages -> Build and deployment -> Source:
+# "GitHub Actions". The Pages site is public unless the org has GitHub
+# Enterprise Cloud with private Pages, so the firmware there is downloadable.
+#
+# To ship new firmware: in rftag_firmware run
+#   ./build.sh --release --extraversion collect
+#   tools/gnss_cn0_collector/publish_firmware.sh
+# then commit firmware/ here and push to main.
+
+name: Deploy C/N0 collector to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the published firmware matches its manifest
+        working-directory: firmware
+        run: |
+          file=$(jq -r .file manifest.json)
+          want=$(jq -r .sha256 manifest.json)
+          got=$(sha256sum "$file" | cut -d' ' -f1)
+          echo "$(jq -r .version manifest.json): $got"
+          test "$got" = "$want"
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

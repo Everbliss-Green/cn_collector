@@ -1,0 +1,8 @@
+{
+  "file": "rftag_firmware_collect.signed.bin",
+  "version": "2.2.2-collect+144",
+  "label": "collect",
+  "sha256": "19ca8e282f3b47556a12aabc5e5e414e9acb7c958780e046eb6cf0d4e1372ea0",
+  "size": 600884,
+  "published": "2026-12-20T04:36:56Z"
+}

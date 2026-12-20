@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RFTag C/N0 Collector · Guide</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+    --grid: #e7e7e7; --border: rgba(11,11,11,0.10); --s1: #257de0;
+    --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
+    --btn: #191919; --btn-ink: #ffffff; --note: #eef4fb; --warn-bg: #fff6e5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+      --grid: #303030; --border: rgba(255,255,255,0.10); --s1: #338ced;
+      --btn: #efefef; --btn-ink: #191919; --note: #14243a; --warn-bg: #2e2410;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 15px/1.6 system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 20px 24px 60px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  a { color: var(--s1); }
+  a.navlink { text-decoration: none; font-weight: 600; }
+  h1 { font-size: 24px; margin: 18px 0 4px; }
+  h2 { font-size: 18px; margin: 28px 0 8px; padding-top: 8px; border-top: 1px solid var(--grid); }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  .sub { color: var(--ink-2); margin: 0 0 8px; }
+  button { font: inherit; border-radius: 7px; padding: 3px 10px; cursor: pointer; font-size: 13px;
+           border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+  code, .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--surface);
+         border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+  .ui { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 6px; padding: 0 8px;
+        border: 1px solid var(--border); background: var(--surface); white-space: nowrap; }
+  .ui.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+  ol.steps { padding-left: 22px; } ol.steps > li { margin: 6px 0; }
+  .note, .warn { border-radius: 8px; padding: 10px 14px; margin: 10px 0; border-left: 4px solid var(--s1); background: var(--note); }
+  .warn { border-left-color: var(--warning); background: var(--warn-bg); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 1px 10px; border-radius: 999px;
+          border: 1px solid var(--border); font-size: 12.5px; font-weight: 600; background: var(--surface); }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--s1); }
+  .pill.warning .dot { background: var(--warning); } .pill.good .dot { background: var(--good); }
+  .arrow { color: var(--ink-2); }
+  .progress { height: 8px; border-radius: 4px; background: var(--grid); overflow: hidden; max-width: 360px; margin: 6px 0; }
+  .progress > div { height: 100%; width: 45%; background: var(--s1); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--ink-2); font-weight: 600; }
+  .toc { columns: 2; font-size: 14px; } .toc a { text-decoration: none; }
+  @media (max-width: 640px) { .toc { columns: 1; } }
+  figure { margin: 12px 0 16px; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
+  figcaption { color: var(--ink-2); font-size: 13px; margin-top: 6px; }
+  @media print {
+    :root { --page: #ffffff; }
+    .top { display: none; }
+    .wrap { max-width: none; padding: 0; }
+    h1 { margin-top: 0; }
+    h2, h3 { break-after: avoid; }
+    figure, .note, .warn, .card, tr { break-inside: avoid; }
+    figure img { max-height: 115mm; width: auto; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="./" class="navlink" data-i18n="guide.back">← Back to the collector</a>
+    <button id="lang">繁體中文</button>
+  </div>
+
+  <!-- ================================================================ EN -->
+  <article data-lang="en">
+    <h1>How to use the RFTag C/N0 Collector</h1>
+    <p class="sub">Measure how well each RFTag receives GPS: per-satellite signal strength (C/N0) from a cold start until the first fix.</p>
+
+    <div class="toc card">
+      <a href="#en-need">1. What you need</a><br>
+      <a href="#en-folder">2. Choose the save folder</a><br>
+      <a href="#en-connect">3. Connect a tag</a><br>
+      <a href="#en-start">4. Start the capture</a><br>
+      <a href="#en-update">5. Firmware update (automatic)</a><br>
+      <a href="#en-collect">6. While it collects</a><br>
+      <a href="#en-results">7. Results and Download CSV</a><br>
+      <a href="#en-trouble">8. Troubleshooting</a>
+    </div>
+
+    <h2 id="en-need">1. What you need</h2>
+    <ul>
+      <li>A computer with <b>Chrome</b> or <b>Edge</b>. Other browsers (Safari, Firefox) and phones can't talk to USB devices.</li>
+      <li>A USB cable that carries <b>data</b>. A charge-only cable powers the tag but the computer won't see it.</li>
+      <li>The RFTag, charged and switched on.</li>
+      <li>A spot with <b>clear sky in every direction</b>: outdoors, away from walls, roofs and trees. Put each tag in the same spot and the same way up, so the tags are compared fairly.</li>
+    </ul>
+    <div class="warn">Close PuTTY, the Python script and any other program that uses the tag's USB port. Only one program can use it at a time.</div>
+
+    <h2 id="en-folder">2. Choose the save folder (once per visit)</h2>
+    <figure><a href="docs/img/01-page.jpg"><img src="docs/img/01-page.jpg" alt="The collector page before any tag is added" loading="lazy"></a><figcaption>The page when you open it. Steps 1–4 run along the top; tags appear below them.</figcaption></figure>
+    <ol class="steps">
+      <li>In step 2 of the page, click <span class="ui">Choose folder…</span>.</li>
+      <li>Pick (or create) a folder called <code>cn0_data</code> and allow the browser to save there.</li>
+    </ol>
+    <p>Each capture is saved there as it runs: one CSV per tag, a shared <code>runs_summary.csv</code> with one row per run, and console logs in <code>logs/</code>. If you skip this step, use the <span class="ui">Download CSV</span> buttons instead.</p>
+
+    <h2 id="en-connect">3. Connect a tag</h2>
+    <ol class="steps">
+      <li>Plug the tag into the computer and switch it on.</li>
+      <li>Click <span class="ui primary">Add RFTag…</span>. The browser shows a list of ports.</li>
+      <li>Each tag appears as <b>three</b> ports, for example <code>RFTag (COM5)</code>, <code>COM6</code>, <code>COM7</code> on Windows, or <code>cu.usbmodem1101 / 1103 / 1105</code> on a Mac. Pick the one with the <b>lowest number</b>: that's usually the command port.</li>
+      <li>Click <b>Connect</b>. A card for the tag appears, showing its ID (the Bluetooth MAC) and firmware version.</li>
+    </ol>
+    <figure><a href="docs/img/03-card.jpg"><img src="docs/img/03-card.jpg" alt="A connected tag's card in the Ready state" loading="lazy"></a><figcaption>A connected tag: its ID (C38AC8129D83), firmware 2.2.2-collect+144, and <b>Ready</b>. Click <b>Start</b> next.</figcaption></figure>
+    <div class="note"><b>The port list is a Chrome window, so it isn't pictured here.</b> It lists the tag three times, for example <code>RFTag (cu.usbmodem1101)</code>, <code>RFTag (cu.usbmodem1103)</code> and <code>RFTag (cu.usbmodem1105)</code>. Click the one with the lowest number, then <b>Connect</b>.</div>
+    <div class="warn"><b>On Windows the order can differ.</b> On a Mac the lowest number is always the command port. Windows usually numbers the three ports in order too, but it can reuse COM numbers from devices plugged in before, so the command port isn't always the lowest. <b>If the page says you picked the wrong port, click <span class="ui primary">Add RFTag…</span> again and try one of the other two.</b> Nothing breaks if you pick the wrong one.</div>
+    <div class="note">Next time you open the page, tags you've added before reconnect by themselves.</div>
+
+    <h2 id="en-start">4. Start the capture</h2>
+    <p>Click <span class="ui primary">Start</span> on the tag's card (or <span class="ui">Start all</span> for every connected tag). The page then goes through these steps by itself:</p>
+    <div class="flow">
+      <span class="pill"><span class="dot"></span>Checking firmware</span><span class="arrow">→</span>
+      <span class="pill"><span class="dot"></span>Updating firmware (only if needed)</span><span class="arrow">→</span>
+      <span class="pill"><span class="dot"></span>Rebooting</span><span class="arrow">→</span>
+      <span class="pill"><span class="dot"></span>Cold start</span><span class="arrow">→</span>
+      <span class="pill warning"><span class="dot"></span>Collecting · no fix</span><span class="arrow">→</span>
+      <span class="pill good"><span class="dot"></span>Fix · 52.0 s</span>
+    </div>
+    <p>The defaults in step 4 of the page are right for normal use: cold start <b>Always</b>, stop at the fix, give up after 30 minutes.</p>
+
+    <h2 id="en-update">5. Firmware update (automatic)</h2>
+    <p>Captures need the <b>collection firmware</b>, whose version ends in <code>-collect</code> (for example <code>2.2.2-collect+144</code>). If a tag runs anything else, the page updates it first. You don't need any other tool.</p>
+    <div class="card">
+      <h3 style="margin-top:0">What you'll see</h3>
+      <ol class="steps">
+        <li><b>Update needed</b>: the card says why, for example "2.2.2-rel+143 is not a -collect build".</li>
+        <li><b>Updating firmware</b>: a progress bar with the percentage and time left. The upload takes about <b>3 minutes</b>.
+          <div class="progress"><div></div></div>
+          <span class="pill"><span class="dot"></span>Updating firmware · 45% · ~95s left</span></li>
+        <li><b>Rebooting</b>: the tag restarts into the new firmware. It drops off USB for about <b>1 minute</b>; the page waits and finds it again by itself.</li>
+        <li>The card shows the new version, for example "Updated to 2.2.2-collect+144", and the capture continues.</li>
+      </ol>
+    </div>
+    <h3>If it asks you to "Select update port"</h3>
+    <p>Firmware goes through a different one of the tag's three ports. Usually the page finds it by itself. If it can't (for example several tags are plugged in), the card shows <span class="ui">Select update port…</span>:</p>
+    <ol class="steps">
+      <li>Click <span class="ui">Select update port…</span>.</li>
+      <li>Pick this tag's port with the <b>highest number</b> (for example <code>COM7</code>, or <code>cu.usbmodem1105</code>). On Windows, if the card says it's not the update port, try this tag's other ports.</li>
+      <li>The update starts. If you picked the wrong port, the card says so and you can try again.</li>
+    </ol>
+    <div class="warn"><b>Keep the tag plugged in and switched on during the update.</b> If the update is interrupted anyway, nothing breaks: the tag keeps running its old firmware until a new one has been fully uploaded and checked. Plug it back in and click <span class="ui primary">Start</span> again.</div>
+    <p>The firmware comes with this page, and the page checks it (SHA-256) before using it. Step 3 of the page shows which version it will install.</p>
+
+    <h2 id="en-collect">6. While it collects</h2>
+    <ul>
+      <li><b>Cold start</b>: first the tag's GPS forgets every satellite it knew, so every tag starts from zero. Without this, a tag that recently had a fix would look much faster than it really is.</li>
+      <li><b>Satellites over time</b>: blue = satellites with signal, orange = satellites in view. A fix needs at least <b>4</b> satellites with signal.</li>
+      <li><b>C/N0 over time</b>: the mean and the best signal strength, in dB-Hz. Higher is better; around 30–40 dB-Hz is a good signal.</li>
+      <li><b>C/N0 per satellite now</b>: one bar per satellite. A gray stub means the satellite is in view but not yet heard.</li>
+      <li>Hover over any chart for exact values. The green dashed line marks the fix.</li>
+    </ul>
+    <figure><a href="docs/img/05-collecting.jpg"><img src="docs/img/05-collecting.jpg" alt="A tag collecting, 44 seconds after a cold start, no fix yet" loading="lazy"></a><figcaption>Collecting, 44 s after the cold start: 6 satellites with signal, mean 29.8 dB-Hz, no fix yet.</figcaption></figure>
+    <div class="note">The tag's compass LED stays <b>yellow</b> during the capture, even after the fix: the tag is in test mode. It turns white by itself when the capture ends.</div>
+    <p>A true cold start usually takes <b>30 seconds to 3 minutes</b>. Keep the tag still, with nothing above it, until the card shows <span class="pill good"><span class="dot"></span>Fix</span>.</p>
+    <figure><a href="docs/img/06-fix.jpg"><img src="docs/img/06-fix.jpg" alt="The tag card after the fix at 48.2 seconds" loading="lazy"></a><figcaption>The fix, after 48.2 s. The green dashed line marks it on both charts, and <b>Download CSV</b> is now available.</figcaption></figure>
+
+    <h2 id="en-results">7. Results and Download CSV</h2>
+    <table>
+      <tr><th>File</th><th>What's in it</th></tr>
+      <tr><td><code>cn0_&lt;tag&gt;_&lt;time&gt;.csv</code></td><td>One row per satellite per second: time, fix yes/no, system, satellite number, C/N0, elevation, azimuth. <code>cn0 = 0</code> means in view but not tracked.</td></tr>
+      <tr><td><code>runs_summary.csv</code></td><td>One row per capture: time to fix, most satellites with signal, mean C/N0 over the last 10 s, result.</td></tr>
+      <tr><td><code>logs/console_….log</code></td><td>Everything exchanged with the tag, for debugging.</td></tr>
+    </table>
+    <p>The <b>Runs this session</b> table at the bottom of the page lists every capture.</p>
+    <figure><a href="docs/img/07-results.jpg"><img src="docs/img/07-results.jpg" alt="The Runs this session table with one finished run" loading="lazy"></a><figcaption>One finished run: result <b>fix</b>, 48.2 s to fix, 7 satellites with signal, mean 29.9 dB-Hz, 53 readings.</figcaption></figure>
+    <h3>Download the CSV</h3>
+    <ol class="steps">
+      <li>On the tag's card, click <span class="ui">Download CSV</span>. The browser saves <code>cn0_&lt;tag&gt;_&lt;time&gt;.csv</code> to your Downloads folder, for example <code>cn0_C38AC8129D83_20261220_135239.csv</code>.</li>
+      <li>After the last tag, click <span class="ui">Download runs_summary.csv</span> at the bottom of the page for the summary of every run.</li>
+    </ol>
+    <div class="note">If you chose a save folder in step 2, the files are already there and the CSV column shows the file name. Without one, it says <b>not saved: download it</b>, as in the picture above: download it before you close the page, or the data is lost.</div>
+    <p>That's the capture done. Unplug the tag and connect the next one.</p>
+
+    <h2 id="en-trouble">8. Troubleshooting</h2>
+    <table>
+      <tr><th>Problem</th><th>What to do</th></tr>
+      <tr><td>The port list is empty</td><td>The computer doesn't see the tag. Switch it on (check the LED ring), use a data cable, try another USB port.</td></tr>
+      <tr><td>"That port doesn't show the command prompt"</td><td>You picked the update or log port. Click <span class="ui primary">Add RFTag…</span> and pick the lowest-numbered port. On Windows, if that's still wrong, try the other two.</td></tr>
+      <tr><td>"That port can't be opened"</td><td>Another program is using it. Close PuTTY, the Python script, or another browser tab with this page.</td></tr>
+      <tr><td>The page says the browser isn't supported</td><td>Use Chrome or Edge on a computer.</td></tr>
+      <tr><td>"Choose folder" doesn't work</td><td>Your browser can't save to folders. Use <span class="ui">Download CSV</span> and <span class="ui">Download runs_summary.csv</span>.</td></tr>
+      <tr><td>Stuck at 3 satellites for minutes</td><td>Not a fault: a fix needs 4. Move to a spot with more open sky and keep your body and other objects away from the tag.</td></tr>
+      <tr><td>"No fix after 30 min"</td><td>Usually too little sky view (indoors, under a roof). Move outdoors and click <span class="ui primary">Start</span> again.</td></tr>
+      <tr><td>"Lost USB. Waiting for the tag…"</td><td>The cable moved or the tag restarted. Plug it back in; the page carries on by itself (up to 5 minutes).</td></tr>
+      <tr><td>The update fails or stops</td><td>The tag keeps its old firmware. Plug it back in and click <span class="ui primary">Start</span> again.</td></tr>
+      <tr><td>The compass LED stays yellow after the capture</td><td>The page couldn't end test mode (for example the cable was pulled mid-capture). Switch the tag off and on: test mode isn't kept across a restart. Unplugging USB alone doesn't end it, since the tag runs on its battery.</td></tr>
+    </table>
+  </article>
+
+  <!-- ================================================================ ZH -->
+  <article data-lang="zh" hidden>
+    <h1>RFTag C/N0 記錄工具使用說明</h1>
+    <p class="sub">測量每個 RFTag 接收 GPS 的能力：從冷啟動到第一次定位，記錄每顆衛星的訊號強度（C/N0）。</p>
+
+    <div class="toc card">
+      <a href="#zh-need">1. 需要準備的東西</a><br>
+      <a href="#zh-folder">2. 選擇儲存資料夾</a><br>
+      <a href="#zh-connect">3. 連接裝置</a><br>
+      <a href="#zh-start">4. 開始記錄</a><br>
+      <a href="#zh-update">5. 韌體更新（自動）</a><br>
+      <a href="#zh-collect">6. 記錄進行中</a><br>
+      <a href="#zh-results">7. 結果與下載 CSV</a><br>
+      <a href="#zh-trouble">8. 疑難排解</a>
+    </div>
+
+    <h2 id="zh-need">1. 需要準備的東西</h2>
+    <ul>
+      <li>一台裝有 <b>Chrome</b> 或 <b>Edge</b> 的電腦。其他瀏覽器（Safari、Firefox）和手機無法連接 USB 裝置。</li>
+      <li>一條可以傳輸<b>資料</b>的 USB 線。只能充電的線會讓裝置有電，但電腦看不到它。</li>
+      <li>已充電並開機的 RFTag。</li>
+      <li>一個<b>四周天空都沒有遮擋</b>的地點：在戶外，遠離牆壁、屋頂和樹木。每個裝置都放在同一個地點、同一個方向，比較才公平。</li>
+    </ul>
+    <div class="warn">請先關閉 PuTTY、Python 腳本，以及其他正在使用裝置 USB 埠的程式。同一時間只能有一個程式使用它。</div>
+
+    <h2 id="zh-folder">2. 選擇儲存資料夾（每次開啟頁面選一次）</h2>
+    <figure><a href="docs/img/01-page.jpg"><img src="docs/img/01-page.jpg" alt="尚未加入裝置的記錄工具頁面" loading="lazy"></a><figcaption>開啟頁面時的樣子。上方是步驟 1–4，裝置會出現在下方。（截圖為英文介面，按右上角 <b>繁體中文</b> 可切換。）</figcaption></figure>
+    <ol class="steps">
+      <li>在頁面的步驟 2，按 <span class="ui">選擇資料夾…</span>。</li>
+      <li>選擇（或建立）一個名為 <code>cn0_data</code> 的資料夾，並允許瀏覽器存檔到這裡。</li>
+    </ol>
+    <p>每次記錄會即時存到這裡：每個裝置一個 CSV、一個共用的 <code>runs_summary.csv</code>（每次記錄一列），以及 <code>logs/</code> 裡的主控台紀錄。如果跳過這一步，請改用 <span class="ui">下載 CSV</span> 按鈕。</p>
+
+    <h2 id="zh-connect">3. 連接裝置</h2>
+    <ol class="steps">
+      <li>把裝置接上電腦並開機。</li>
+      <li>按 <span class="ui primary">新增 RFTag…</span>。瀏覽器會顯示序列埠清單。</li>
+      <li>每個裝置會出現<b>三個</b>序列埠，例如 Windows 上的 <code>RFTag (COM5)</code>、<code>COM6</code>、<code>COM7</code>，或 Mac 上的 <code>cu.usbmodem1101 / 1103 / 1105</code>。請選<b>號碼最小</b>的那個，通常那是指令埠。</li>
+      <li>按<b>連線</b>。頁面會出現這個裝置的卡片，顯示它的 ID（藍牙 MAC）和韌體版本。</li>
+    </ol>
+    <figure><a href="docs/img/03-card.jpg"><img src="docs/img/03-card.jpg" alt="已連接裝置的卡片，狀態為就緒" loading="lazy"></a><figcaption>已連接的裝置：ID（C38AC8129D83）、韌體 2.2.2-collect+144，狀態<b>就緒</b>。接著按<b>開始</b>。（英文介面）</figcaption></figure>
+    <div class="note"><b>序列埠清單是 Chrome 自己的視窗，所以這裡沒有截圖。</b>清單中同一個裝置會出現三次，例如 <code>RFTag (cu.usbmodem1101)</code>、<code>RFTag (cu.usbmodem1103)</code> 和 <code>RFTag (cu.usbmodem1105)</code>。點選號碼最小的那個，再按<b>連線</b>。</div>
+    <div class="warn"><b>Windows 上的順序可能不同。</b>在 Mac 上，號碼最小的一定是指令埠。Windows 通常也會依序編號，但可能沿用之前接過的裝置的 COM 號碼，所以指令埠不一定是最小的。<b>如果頁面說你選錯了序列埠，再按一次 <span class="ui primary">新增 RFTag…</span>，改試另外兩個。</b>選錯不會造成任何問題。</div>
+    <div class="note">下次開啟頁面時，之前加過的裝置會自動重新連線。</div>
+
+    <h2 id="zh-start">4. 開始記錄</h2>
+    <p>按裝置卡片上的 <span class="ui primary">開始</span>（或按 <span class="ui">全部開始</span> 一次開始所有已連接的裝置）。頁面接著會自動完成這些步驟：</p>
+    <div class="flow">
+      <span class="pill"><span class="dot"></span>檢查韌體</span><span class="arrow">→</span>
+      <span class="pill"><span class="dot"></span>更新韌體中（需要時才會）</span><span class="arrow">→</span>
+      <span class="pill"><span class="dot"></span>重新開機中</span><span class="arrow">→</span>
+      <span class="pill"><span class="dot"></span>冷啟動</span><span class="arrow">→</span>
+      <span class="pill warning"><span class="dot"></span>記錄中 · 未定位</span><span class="arrow">→</span>
+      <span class="pill good"><span class="dot"></span>已定位 · 52.0 秒</span>
+    </div>
+    <p>頁面步驟 4 的預設值適合一般使用：冷啟動選<b>每次</b>、定位後停止、30 分鐘未定位則放棄。</p>
+
+    <h2 id="zh-update">5. 韌體更新（自動）</h2>
+    <p>記錄需要<b>記錄用韌體</b>，版本結尾是 <code>-collect</code>（例如 <code>2.2.2-collect+144</code>）。如果裝置執行的是其他版本，頁面會先自動更新。不需要任何其他工具。</p>
+    <div class="card">
+      <h3 style="margin-top:0">你會看到什麼</h3>
+      <ol class="steps">
+        <li><b>需要更新</b>：卡片會說明原因，例如「2.2.2-rel+143 不是 -collect 版本」。</li>
+        <li><b>更新韌體中</b>：進度條會顯示百分比和剩餘時間。上傳約需 <b>3 分鐘</b>。
+          <div class="progress"><div></div></div>
+          <span class="pill"><span class="dot"></span>更新韌體中 · 45% · 約剩 95 秒</span></li>
+        <li><b>重新開機中</b>：裝置重新開機進入新韌體，USB 會中斷約 <b>1 分鐘</b>；頁面會等待並自動重新找到它。</li>
+        <li>卡片顯示新版本，例如「已更新為 2.2.2-collect+144」，然後繼續記錄。</li>
+      </ol>
+    </div>
+    <h3>如果要求你「選擇更新埠」</h3>
+    <p>韌體是透過裝置三個序列埠中的另一個傳送的。通常頁面會自動找到它。如果找不到（例如同時接了好幾個裝置），卡片會顯示 <span class="ui">選擇更新埠…</span>：</p>
+    <ol class="steps">
+      <li>按 <span class="ui">選擇更新埠…</span>。</li>
+      <li>選這個裝置<b>號碼最大</b>的序列埠（例如 <code>COM7</code> 或 <code>cu.usbmodem1105</code>）。在 Windows 上，如果卡片說這不是更新埠，請改試這個裝置的其他序列埠。</li>
+      <li>更新開始。如果選錯，卡片會提示你，可以再選一次。</li>
+    </ol>
+    <div class="warn"><b>更新期間請保持裝置連接並開機。</b>就算更新被中斷也不會壞：在新韌體完整上傳並檢查通過之前，裝置會繼續執行舊韌體。重新接上後再按一次 <span class="ui primary">開始</span> 即可。</div>
+    <p>韌體隨此頁面一起提供，頁面使用前會檢查（SHA-256）。頁面的步驟 3 會顯示將安裝的版本。</p>
+
+    <h2 id="zh-collect">6. 記錄進行中</h2>
+    <ul>
+      <li><b>冷啟動</b>：裝置的 GPS 會先忘掉所有已知的衛星，讓每個裝置都從零開始。如果不這樣做，最近剛定位過的裝置看起來會比實際快很多。</li>
+      <li><b>衛星數量變化</b>：藍色 = 有訊號的衛星，橘色 = 可見的衛星。定位至少需要 <b>4</b> 顆有訊號的衛星。</li>
+      <li><b>C/N0 變化</b>：平均和最佳訊號強度（dB-Hz）。越高越好；約 30–40 dB-Hz 是良好的訊號。</li>
+      <li><b>目前每顆衛星的 C/N0</b>：每顆衛星一條長條。灰色短條表示衛星可見但還沒收到訊號。</li>
+      <li>把滑鼠移到圖表上可看精確數值。綠色虛線標示定位的時間點。</li>
+    </ul>
+    <figure><a href="docs/img/05-collecting.jpg"><img src="docs/img/05-collecting.jpg" alt="冷啟動 44 秒後仍在記錄、尚未定位" loading="lazy"></a><figcaption>冷啟動後 44 秒：6 顆有訊號的衛星，平均 29.8 dB-Hz，尚未定位。（英文介面）</figcaption></figure>
+    <div class="note">記錄期間，即使已經定位，裝置的指北 LED 也會維持<b>黃色</b>，因為裝置處於測試模式。記錄結束後會自動變成白色。</div>
+    <p>真正的冷啟動通常需要 <b>30 秒到 3 分鐘</b>。請讓裝置保持不動、上方沒有遮擋，直到卡片顯示 <span class="pill good"><span class="dot"></span>已定位</span>。</p>
+    <figure><a href="docs/img/zh-06-fix.jpg"><img src="docs/img/zh-06-fix.jpg" alt="48.2 秒定位後的裝置卡片" loading="lazy"></a><figcaption>48.2 秒定位。兩張圖上的綠色虛線標示定位時間點，<b>下載 CSV</b> 按鈕也可以使用了。</figcaption></figure>
+
+    <h2 id="zh-results">7. 結果與下載 CSV</h2>
+    <table>
+      <tr><th>檔案</th><th>內容</th></tr>
+      <tr><td><code>cn0_&lt;裝置&gt;_&lt;時間&gt;.csv</code></td><td>每秒每顆衛星一列：時間、是否定位、衛星系統、衛星編號、C/N0、仰角、方位角。<code>cn0 = 0</code> 表示可見但未追蹤。</td></tr>
+      <tr><td><code>runs_summary.csv</code></td><td>每次記錄一列：定位時間、最多有訊號衛星數、最後 10 秒的平均 C/N0、結果。</td></tr>
+      <tr><td><code>logs/console_….log</code></td><td>與裝置之間的所有通訊內容，用於除錯。</td></tr>
+    </table>
+    <p>頁面底部的<b>本次記錄</b>表格列出每一次記錄。</p>
+    <figure><a href="docs/img/zh-07-results.jpg"><img src="docs/img/zh-07-results.jpg" alt="本次記錄表格，有一筆完成的記錄" loading="lazy"></a><figcaption>一筆完成的記錄：結果<b>已定位</b>、定位時間 48.2 秒、7 顆有訊號衛星、平均 29.9 dB-Hz、53 筆讀數。</figcaption></figure>
+    <h3>下載 CSV</h3>
+    <ol class="steps">
+      <li>在裝置卡片上按 <span class="ui">下載 CSV</span>。瀏覽器會把 <code>cn0_&lt;裝置&gt;_&lt;時間&gt;.csv</code> 存到「下載」資料夾，例如 <code>cn0_C38AC8129D83_20261220_135239.csv</code>。</li>
+      <li>最後一個裝置完成後，按頁面底部的 <span class="ui">下載 runs_summary.csv</span>，取得所有記錄的摘要。</li>
+    </ol>
+    <div class="note">如果在步驟 2 選了儲存資料夾，檔案已經存在那裡，CSV 欄位會顯示檔名。沒有選的話，會顯示 <b>not saved: download it</b>（如上圖）：請在關閉頁面前下載，否則資料會遺失。</div>
+    <p>記錄完成。拔下裝置，接上下一個。</p>
+
+    <h2 id="zh-trouble">8. 疑難排解</h2>
+    <table>
+      <tr><th>問題</th><th>解決方法</th></tr>
+      <tr><td>序列埠清單是空的</td><td>電腦看不到裝置。請開機（檢查 LED 燈環）、使用可傳輸資料的線、換一個 USB 埠。</td></tr>
+      <tr><td>「這個序列埠沒有出現指令提示字元」</td><td>你選到了更新埠或紀錄埠。按 <span class="ui primary">新增 RFTag…</span>，選號碼最小的序列埠；在 Windows 上如果還是不對，改試另外兩個。</td></tr>
+      <tr><td>「這個序列埠無法開啟」</td><td>有其他程式正在使用它。請關閉 PuTTY、Python 腳本，或另一個開著此頁面的分頁。</td></tr>
+      <tr><td>頁面說不支援此瀏覽器</td><td>請在電腦上使用 Chrome 或 Edge。</td></tr>
+      <tr><td>「選擇資料夾」無法使用</td><td>你的瀏覽器無法存到資料夾。請用 <span class="ui">下載 CSV</span> 和 <span class="ui">下載 runs_summary.csv</span>。</td></tr>
+      <tr><td>好幾分鐘都停在 3 顆衛星</td><td>這不是故障：定位需要 4 顆。換到天空更開闊的地方，身體和其他物品不要靠近裝置。</td></tr>
+      <tr><td>「30 分鐘後仍未定位」</td><td>通常是看得到的天空太少（室內、屋簷下）。移到戶外後再按一次 <span class="ui primary">開始</span>。</td></tr>
+      <tr><td>「USB 斷線。等待裝置重新連接…」</td><td>線被碰到或裝置重新開機了。重新接上，頁面會自動繼續（最多等 5 分鐘）。</td></tr>
+      <tr><td>更新失敗或中斷</td><td>裝置會保留舊韌體。重新接上後再按一次 <span class="ui primary">開始</span>。</td></tr>
+      <tr><td>記錄結束後指北 LED 仍是黃色</td><td>頁面沒能結束測試模式（例如記錄中途拔掉了線）。請將裝置關機再開機：重新開機後不會保留測試模式。只拔掉 USB 不會結束測試模式，因為裝置靠電池繼續運作。</td></tr>
+    </table>
+  </article>
+</div>
+<script type="module">
+import { t, applyI18n, toggleLang, onLangChange } from "./i18n.js";
+const relabel = () => {
+  document.getElementById("lang").textContent = t("lang.switch");
+  document.title = `${t("guide.title")}`;
+};
+applyI18n();
+relabel();
+document.getElementById("lang").onclick = toggleLang;
+onLangChange(relabel);
+</script>
+</body>
+</html>
