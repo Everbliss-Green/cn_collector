@@ -247,6 +247,30 @@ export function imageLabel(u8) {
   return m ? m[1] : "";
 }
 
+/**
+ * The image's SHA-256 as MCUboot and `mcumgr image list` report it: the value
+ * of the SHA256 TLV (type 0x10) after the image. Returns a hex string or null.
+ */
+export function imageHash(u8) {
+  if (u8.length < 32) return null;
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  if (dv.getUint32(0, true) !== 0x96f3b83d) return null;
+  const hdrSize = dv.getUint16(8, true), protSize = dv.getUint16(10, true), imgSize = dv.getUint32(12, true);
+  let off = hdrSize + imgSize + protSize; // protected TLVs (if any) come first
+  if (off + 4 > u8.length || dv.getUint16(off, true) !== 0x6907) return null;
+  const end = off + dv.getUint16(off + 2, true);
+  off += 4;
+  while (off + 4 <= end && off + 4 <= u8.length) {
+    const type = dv.getUint8(off), len = dv.getUint16(off + 2, true);
+    if (type === 0x10 && len === 32) return [...u8.subarray(off + 4, off + 36)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    off += 4 + len;
+  }
+  return null;
+}
+
+/** Hash as hex, from a CBOR byte string or hex text. */
+export const hexOf = (h) => (h instanceof Uint8Array ? [...h].map((b) => b.toString(16).padStart(2, "0")).join("") : String(h || "").toLowerCase());
+
 export const fmtVer = (v) => (v ? `${v[0]}.${v[1]}.${v[2]}+${v[3]}` : "?");
 
 export function cmpVer(a, b) {

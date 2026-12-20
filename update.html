@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RFTag firmware update</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+    --grid: #e7e7e7; --border: rgba(11,11,11,0.10);
+    --s1: #257de0; --good: #0aac23; --good-bg: #e7f6e9; --good-text: #006c10;
+    --critical: #dc3c3d; --bad-bg: #fdecec; --bad-text: #a51f20; --warning: #fbb315;
+    --btn: #191919; --btn-ink: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+      --grid: #303030; --border: rgba(255,255,255,0.10);
+      --s1: #338ced; --good-bg: #10301a; --good-text: #53c556; --bad-bg: #3a1414; --bad-text: #f08a8a;
+      --btn: #efefef; --btn-ink: #191919;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 18px 24px 48px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 24px; margin: 0; }
+  .sub { color: var(--ink-2); margin: 2px 0 0; }
+  a.navlink { color: var(--s1); text-decoration: none; font-weight: 600; font-size: 14px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; border-radius: 8px; padding: 6px 14px; cursor: pointer;
+           border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+  button.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+  button.big { font-size: 20px; font-weight: 700; padding: 14px 30px; border-radius: 12px; }
+  button:disabled { opacity: .4; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--s1); outline-offset: 2px; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; margin: 16px 0; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  ol.steps { margin: 6px 0 0; padding-left: 22px; } ol.steps li { margin: 4px 0; }
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); margin: 0 0 8px; }
+  .fw { margin-top: 12px; color: var(--ink-2); font-size: 13.5px; }
+  .fw.bad { color: var(--bad-text); font-weight: 600; }
+  .notice { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: var(--bad-bg); color: var(--bad-text); font-weight: 600; }
+  .choices { display: grid; gap: 8px; margin-top: 8px; }
+  .choice { display: flex; gap: 10px; align-items: flex-start; border: 2px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+  .choice:has(input:checked) { border-color: var(--s1); }
+  .choice input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--s1); }
+  .choice b { font-size: 16px; } .choice .v { color: var(--ink-2); margin-left: 6px; }
+  .choice .d { color: var(--ink-2); font-size: 13px; }
+  .locked { color: var(--ink-2); font-size: 13px; margin-top: 6px; }
+  .card .target { font-size: 13px; color: var(--ink-2); }
+  .addbox { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; text-align: center; }
+  .count { color: var(--ink-2); font-size: 14px; }
+
+  #cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .empty { color: var(--ink-2); text-align: center; padding: 28px; grid-column: 1 / -1; }
+  .card { background: var(--surface); border: 2px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .card.pass { border-color: var(--good); background: var(--good-bg); }
+  .card.fail { border-color: var(--critical); background: var(--bad-bg); }
+  .card .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .card .head b { font-size: 17px; white-space: nowrap; }
+  .card .ver { color: var(--ink-2); font-size: 13px; }
+  .card .state { font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .card.pass .state { color: var(--good-text); font-size: 30px; }
+  .card.fail .state { color: var(--bad-text); font-size: 30px; }
+  .card .icon { font-size: 1em; }
+  .bar { height: 12px; border-radius: 6px; background: var(--grid); overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: var(--s1); transition: width .3s; }
+  .card .msg { font-size: 14px; min-height: 2.6em; }
+  .card.fail .msg { color: var(--bad-text); font-weight: 600; }
+  .card .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); }
+  th { color: var(--ink-2); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .res-pass { color: var(--good-text); font-weight: 700; } .res-fail { color: var(--bad-text); font-weight: 700; }
+  .logwrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1 data-i18n="up.title"></h1>
+      <p class="sub" data-i18n="up.sub"></p>
+    </div>
+    <div class="row">
+      <a href="update-guide.html" class="navlink" data-i18n="ug.link"></a>
+      <a href="./" class="navlink" data-i18n="up.back"></a>
+      <button id="lang">English</button>
+    </div>
+  </div>
+
+  <div id="nosupport" class="notice" hidden data-i18n-html="nosupport"></div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2 data-i18n="up.steps"></h2>
+      <ol class="steps">
+        <li data-i18n-html="up.step0"></li>
+        <li data-i18n-html="up.step1"></li>
+        <li data-i18n-html="up.step2"></li>
+        <li data-i18n-html="up.step3"></li>
+      </ol>
+      <h2 style="margin-top:16px" data-i18n="up.choose"></h2>
+      <div class="choices" id="choices"></div>
+      <div class="locked" id="locked" hidden data-i18n="up.locked"></div>
+      <div class="fw" id="fw"></div>
+    </div>
+    <div class="panel addbox">
+      <button id="add" class="primary big" disabled data-i18n="up.add"></button>
+      <div id="addErr" class="notice" hidden></div>
+      <div class="count" id="count"></div>
+    </div>
+  </div>
+
+  <div id="cards"><div class="empty" data-i18n-html="up.tags.empty"></div></div>
+
+  <div class="panel" style="margin-top:16px">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0" data-i18n="up.log.title"></h2>
+      <div class="row">
+        <button id="dl" data-i18n="up.log.dl"></button>
+        <button id="clear" data-i18n="up.log.clear"></button>
+      </div>
+    </div>
+    <div class="logwrap">
+      <table>
+        <thead><tr>
+          <th class="num" data-i18n="up.log.n"></th><th data-i18n="up.log.time"></th><th data-i18n="up.log.result"></th>
+          <th data-i18n="up.log.old"></th><th data-i18n="up.log.new"></th><th class="num" data-i18n="up.log.dur"></th>
+        </tr></thead>
+        <tbody id="log"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as S from "./smp.js";
+import { t, applyI18n, toggleLang, onLangChange } from "./i18n.js";
+import { RFTAG, isRftag, sleep, portsInUse, openSmp, SmpTimeout, UsbGone } from "./serial.js";
+
+const $ = (s, el = document) => el.querySelector(s);
+const LOG_KEY = "rftag_update_log";
+
+const FW_KEY = "rftag_update_fw";
+const params = new URLSearchParams(location.search);
+const app = {
+  catalog: [], chosen: null, fwStatus: { key: "up.fwLoading" }, images: new Map(),
+  cards: [], seq: 0,
+  log: JSON.parse(localStorage.getItem(LOG_KEY) || "[]"),
+};
+app.seq = app.log.reduce((m, r) => Math.max(m, r.n || 0), 0);
+
+// MCUboot reports versions as "2.2.2.144"; show them like the shell does.
+const fmtSlot = (v) => {
+  const m = /^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?/.exec(v || "");
+  return m ? `${m[1]}.${m[2]}.${m[3]}+${m[4] ?? 0}` : (v || "?");
+};
+const lang = () => (document.documentElement.lang.startsWith("zh") ? "zh" : "en");
+const fwName = (f) => (f ? f.name?.[lang()] || f.name?.en || f.id : "");
+/** A tag's running image, named by the catalog entry it matches if any. */
+const slotName = (img) => app.catalog.find((f) => f.image_hash === img?.hash)?.version || fmtSlot(img?.version);
+
+// ------------------------------------------------------------ one RFTag
+
+const STYLE = { check: "", upload: "", reboot: "", verify: "", pass: "pass", already: "pass", fail: "fail", stopped: "" };
+const ICON = { pass: "✔", already: "✔", fail: "✖" };
+
+class Card {
+  constructor(port) {
+    this.port = port;
+    this.n = ++app.seq;
+    this.el = document.createElement("div");
+    this.el.className = "card";
+    this.el.innerHTML = `
+      <div class="head"><b></b><span class="ver mono"></span></div>
+      <div class="target"></div>
+      <div class="state"><span class="icon" aria-hidden="true"></span><span class="label"></span></div>
+      <div class="bar" hidden><div></div></div>
+      <div class="msg" role="status" aria-live="polite"></div>
+      <div class="btns">
+        <button class="cancel" data-i18n="up.cancel"></button>
+        <button class="retry primary" hidden data-i18n="up.retry"></button>
+        <button class="remove" hidden data-i18n="up.remove"></button>
+      </div>`;
+    this.q = (s) => this.el.querySelector(s);
+    this.q(".cancel").onclick = () => { this.stopReq = true; this.q(".cancel").disabled = true; };
+    this.q(".retry").onclick = () => this.run();
+    this.q(".remove").onclick = () => this.remove();
+    this.render();
+  }
+
+  set(state, extra = "") { this.state = state; this.extra = extra; this.render(); }
+  say(key, vars = {}) { this.msgKey = key; this.msgVars = vars; this.render(); }
+  progress(f) {
+    this.q(".bar").hidden = f == null;
+    if (f != null) this.q(".bar > div").style.width = `${Math.round(f * 100)}%`;
+  }
+  render() {
+    applyI18n(this.el);
+    this.q(".head b").textContent = t("up.card", { n: this.n });
+    this.q(".ver").textContent = this.oldVer ? `${this.oldVer} → ${this.fw?.version || "…"}` : "";
+    this.q(".target").textContent = this.fw ? `${fwName(this.fw)}` : "";
+    if (!this.state) return;
+    this.el.className = `card ${STYLE[this.state]}`;
+    this.q(".icon").textContent = ICON[this.state] || "";
+    this.q(".label").textContent = t(`up.state.${this.state}`) + (this.extra ? ` · ${this.extra}` : "");
+    this.q(".msg").textContent = this.msgKey ? t(this.msgKey, this.msgVars) : "";
+  }
+
+  async remove() {
+    if (this.running) return;
+    app.cards = app.cards.filter((c) => c !== this);
+    this.el.remove();
+    renderCards();
+  }
+
+  /** Wait for this tag's update port to come back after a reset. */
+  async reopen(timeoutS) {
+    const end = performance.now() + timeoutS * 1000;
+    while (performance.now() < end) {
+      const r = await openSmp(this.port, 2);
+      if (r && r.io) return r;
+      await sleep(1500);
+    }
+    return null;
+  }
+
+  async run() {
+    if (this.running) return;
+    this.running = true; this.stopReq = false;
+    this.fw = app.chosen; // later changes of the choice don't affect a running update
+    const img = app.images.get(this.fw.id);
+    this.q(".cancel").hidden = false; this.q(".cancel").disabled = false;
+    this.q(".retry").hidden = true; this.q(".remove").hidden = true;
+    const t0 = Date.now();
+    let conn = null, result = "fail", err = "";
+    try {
+      this.set("check"); this.say("up.msg.check");
+      conn = await this.reopen(10);
+      if (!conn) throw new UsbGone("not found");
+      let imgs = await conn.smp.list();
+      const active = imgs.find((i) => i.slot === 0) || imgs[0];
+      this.oldVer = slotName(active);
+      this.render();
+      if (active?.hash === img.hash && active.confirmed !== false) {
+        result = "already";
+      } else {
+        // Upload to slot 1, mark it permanent, restart.
+        this.set("upload", "0%"); this.say("up.msg.upload"); this.progress(0);
+        const ts = performance.now();
+        await conn.smp.upload(img.u8, (f) => {
+          this.progress(f);
+          const el = (performance.now() - ts) / 1000;
+          const left = f > 0.03 ? Math.round(el / f - el) : null;
+          this.set("upload", `${Math.floor(f * 100)}%${left != null ? ` · ${t("up.left", { s: left })}` : ""}`);
+        }, () => this.stopReq);
+        this.q(".cancel").hidden = true; // past this point the swap must finish
+        imgs = await conn.smp.list();
+        const s1 = imgs.find((i) => i.slot === 1);
+        if (!s1 || s1.hash !== img.hash) throw new Error("uploaded image not in slot 1");
+        await conn.smp.confirm(img.hash);
+        this.progress(null);
+        this.set("reboot"); this.say("up.msg.reboot");
+        await conn.smp.reset();
+        for (let i = 0; i < 40 && !conn.io.closed; i++) await sleep(500);
+        await conn.io.close(); conn = null;
+        await sleep(3000);
+        conn = await this.reopen(150);
+        if (!conn) throw new Error("notBack");
+        this.set("verify");
+        imgs = await conn.smp.list();
+        const now = imgs.find((i) => i.slot === 0);
+        if (now?.hash !== img.hash) throw new Error("oldStill");
+        result = "pass";
+      }
+      this.set(result); this.say(result === "pass" ? "up.msg.pass" : "up.msg.already");
+    } catch (e) {
+      this.progress(null);
+      if (e.message === "stopped") { result = "stopped"; this.set("stopped"); this.say("up.msg.stopped"); }
+      else {
+        result = "fail";
+        const key = e instanceof UsbGone ? "up.err.gone" : e instanceof SmpTimeout ? "up.err.noAnswer"
+          : e.message === "notBack" ? "up.err.notBack" : e.message === "oldStill" ? "up.err.oldStill" : "up.err.other";
+        err = e.message;
+        this.set("fail"); this.say(key, { err: e.message });
+      }
+    } finally {
+      try { await conn?.io.close(); } catch {}
+      this.running = false;
+      this.q(".cancel").hidden = true;
+      this.q(".retry").hidden = result === "pass" || result === "already";
+      this.q(".remove").hidden = false;
+      addLog({ n: this.n, time: S.isoLocal(new Date(t0), false), result, old: this.oldVer || "",
+               new: result === "pass" || result === "already" ? this.fw.version : "",
+               firmware: this.fw.id,
+               duration_s: Math.round((Date.now() - t0) / 1000), error: err });
+    }
+  }
+}
+
+// ------------------------------------------------------------ page
+
+function renderCards() {
+  const box = $("#cards");
+  if (!app.cards.length) { box.innerHTML = `<div class="empty">${t("up.tags.empty")}</div>`; return; }
+  box.querySelector(".empty")?.remove();
+}
+
+function addLog(row) {
+  app.log.push(row);
+  localStorage.setItem(LOG_KEY, JSON.stringify(app.log));
+  renderLog();
+}
+
+function renderLog() {
+  const tb = $("#log");
+  tb.replaceChildren();
+  if (!app.log.length) {
+    const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 6; td.textContent = t("up.log.empty");
+    td.style.color = "var(--ink-2)";
+  }
+  for (const r of [...app.log].reverse()) {
+    const tr = tb.insertRow();
+    const ok = r.result === "pass" || r.result === "already";
+    const cells = [r.n, r.time.replace("T", " "), t(`up.state.${r.result}`), r.old, r.new, `${r.duration_s} s`];
+    cells.forEach((v, i) => {
+      const td = tr.insertCell(); td.textContent = v;
+      if (i === 0 || i === 5) td.className = "num";
+      if (i === 2) td.className = ok ? "res-pass" : r.result === "fail" ? "res-fail" : "";
+      if (i === 3 || i === 4) td.classList.add("mono");
+    });
+  }
+  const pass = app.log.filter((r) => r.result === "pass" || r.result === "already").length;
+  const fail = app.log.filter((r) => r.result === "fail").length;
+  $("#count").textContent = app.log.length ? t("up.count", { pass, fail }) : "";
+}
+
+function renderFw() {
+  const f = app.fwStatus, el = $("#fw");
+  el.className = `fw${f.bad ? " bad" : ""}`;
+  const img = app.chosen && app.images.get(app.chosen.id);
+  el.textContent = f.key ? t(f.key, f.vars) : img ? `${app.chosen.version} · SHA-256 ${app.chosen.sha256.slice(0, 12)}…` : "";
+  $("#add").disabled = !img || !("serial" in navigator);
+}
+
+function renderChoices() {
+  const box = $("#choices");
+  const only = params.get("fw");
+  const list = only ? app.catalog.filter((f) => f.id === only) : app.catalog;
+  $("#locked").hidden = !only || !list.length;
+  box.replaceChildren(...list.map((f) => {
+    const l = document.createElement("label");
+    l.className = "choice";
+    const r = document.createElement("input");
+    r.type = "radio"; r.name = "fw"; r.value = f.id; r.checked = app.chosen?.id === f.id;
+    r.onchange = () => choose(f);
+    const txt = document.createElement("div");
+    const b = document.createElement("b"); b.textContent = fwName(f);
+    const v = document.createElement("span"); v.className = "v mono"; v.textContent = f.version;
+    const d = document.createElement("div"); d.className = "d"; d.textContent = f.desc?.[lang()] || f.desc?.en || "";
+    txt.append(b, v, d);
+    l.append(r, txt);
+    return l;
+  }));
+}
+
+function relabel() {
+  applyI18n();
+  $("#lang").textContent = t("lang.switch");
+  document.title = t("up.title");
+  renderChoices(); renderFw(); renderLog(); renderCards();
+  app.cards.forEach((c) => c.render());
+}
+
+/** Download and check one firmware (SHA-256 of the file, MCUboot header). */
+async function loadImage(f) {
+  if (app.images.has(f.id)) return app.images.get(f.id);
+  const r = await fetch(`firmware/${f.file}`, { cache: "no-cache" });
+  if (!r.ok) throw new Error(`${f.file} ${r.status}`);
+  const u8 = new Uint8Array(await r.arrayBuffer());
+  const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", u8))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  if (sha !== f.sha256) throw new Error("SHA-256 mismatch");
+  const hash = S.imageHash(u8);
+  if (!S.imageVersion(u8) || !hash) throw new Error("not a signed MCUboot image");
+  const img = { u8, hash };
+  app.images.set(f.id, img);
+  return img;
+}
+
+async function choose(f) {
+  app.chosen = f;
+  localStorage.setItem(FW_KEY, f.id);
+  app.fwStatus = { key: "up.fwLoading" }; renderChoices(); renderFw();
+  try { await loadImage(f); if (app.chosen === f) app.fwStatus = {}; }
+  catch (e) { if (app.chosen === f) app.fwStatus = { key: "up.fwFail", vars: { err: e.message }, bad: true }; }
+  renderFw();
+}
+
+async function loadCatalog() {
+  try {
+    const r = await fetch("firmware/catalog.json", { cache: "no-cache" });
+    if (!r.ok) throw new Error(`catalog ${r.status}`);
+    app.catalog = (await r.json()).firmware || [];
+  } catch (e) {
+    app.fwStatus = { key: "up.fwFail", vars: { err: e.message }, bad: true }; renderFw(); return;
+  }
+  const only = params.get("fw");
+  const pick = only ? app.catalog.find((f) => f.id === only)
+    : app.catalog.find((f) => f.id === localStorage.getItem(FW_KEY)) || (app.catalog.length === 1 ? app.catalog[0] : null);
+  if (only && !pick) { app.fwStatus = { key: "up.fwUnknown", vars: { id: only }, bad: true }; renderChoices(); renderFw(); return; }
+  if (pick) await choose(pick);
+  else { app.fwStatus = { key: app.catalog.length ? "up.fwPick" : "up.fwNone" }; renderChoices(); renderFw(); }
+}
+
+function showAddErr(key, vars) {
+  const b = $("#addErr");
+  b.hidden = !key;
+  b.textContent = key ? t(key, vars) : "";
+}
+
+async function addTag() {
+  showAddErr(null);
+  let port;
+  try { port = await navigator.serial.requestPort({ filters: [RFTAG] }); } catch { return; }
+  if (app.cards.some((c) => c.port === port && c.running) || portsInUse.has(port)) { showAddErr("up.portOpen"); return; }
+  const r = await openSmp(port, 2);
+  if (!r) { showAddErr("up.wrongPort"); return; }
+  if (r.error) { showAddErr("up.cantOpen", { err: r.error.message }); return; }
+  await r.io.close();
+  // Same tag again (e.g. after a failure): reuse its card.
+  let card = app.cards.find((c) => c.port === port);
+  if (!card) {
+    card = new Card(port);
+    app.cards.unshift(card);
+    renderCards();
+    $("#cards").prepend(card.el);
+  }
+  card.run();
+}
+
+async function init() {
+  relabel();
+  $("#lang").onclick = toggleLang;
+  onLangChange(relabel);
+  $("#dl").onclick = () => {
+    const f = ["n", "time", "result", "firmware", "old", "new", "duration_s", "error"];
+    const text = f.join(",") + "\n" + app.log.map((r) => S.csvLine(f, r)).join("");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+    a.download = `rftag_update_log_${S.stamp()}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $("#clear").onclick = () => {
+    if (app.cards.some((c) => c.running) || !confirm(t("up.log.confirm"))) return;
+    app.log = []; localStorage.removeItem(LOG_KEY); renderLog();
+  };
+  window.addEventListener("beforeunload", (e) => {
+    if (app.cards.some((c) => c.running)) { e.preventDefault(); e.returnValue = t("up.leave"); }
+  });
+  if (!("serial" in navigator)) { $("#nosupport").hidden = false; await loadCatalog(); return; }
+  $("#add").onclick = addTag;
+  await loadCatalog();
+}
+init();
+</script>
+</body>
+</html>

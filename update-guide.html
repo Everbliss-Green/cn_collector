@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RFTag firmware update guide</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+    --grid: #e7e7e7; --border: rgba(11,11,11,0.10); --s1: #257de0;
+    --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
+    --btn: #191919; --btn-ink: #ffffff; --note: #eef4fb; --warn-bg: #fff6e5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+      --grid: #303030; --border: rgba(255,255,255,0.10); --s1: #338ced;
+      --btn: #efefef; --btn-ink: #191919; --note: #14243a; --warn-bg: #2e2410;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 15px/1.6 system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 20px 24px 60px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  a { color: var(--s1); }
+  a.navlink { text-decoration: none; font-weight: 600; }
+  h1 { font-size: 24px; margin: 18px 0 4px; }
+  h2 { font-size: 18px; margin: 28px 0 8px; padding-top: 8px; border-top: 1px solid var(--grid); }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  .sub { color: var(--ink-2); margin: 0 0 8px; }
+  button { font: inherit; border-radius: 7px; padding: 3px 10px; cursor: pointer; font-size: 13px;
+           border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+  code, .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--surface);
+         border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+  .ui { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 6px; padding: 0 8px;
+        border: 1px solid var(--border); background: var(--surface); white-space: nowrap; }
+  .ui.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+  ol.steps { padding-left: 22px; } ol.steps > li { margin: 6px 0; }
+  .note, .warn { border-radius: 8px; padding: 10px 14px; margin: 10px 0; border-left: 4px solid var(--s1); background: var(--note); }
+  .warn { border-left-color: var(--warning); background: var(--warn-bg); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 1px 10px; border-radius: 999px;
+          border: 1px solid var(--border); font-size: 12.5px; font-weight: 600; background: var(--surface); }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--s1); }
+  .pill.warning .dot { background: var(--warning); } .pill.good .dot { background: var(--good); }
+  .arrow { color: var(--ink-2); }
+  .progress { height: 8px; border-radius: 4px; background: var(--grid); overflow: hidden; max-width: 360px; margin: 6px 0; }
+  .progress > div { height: 100%; width: 45%; background: var(--s1); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--ink-2); font-weight: 600; }
+  .toc { columns: 2; font-size: 14px; } .toc a { text-decoration: none; }
+  @media (max-width: 640px) { .toc { columns: 1; } }
+  figure { margin: 12px 0 16px; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
+  figcaption { color: var(--ink-2); font-size: 13px; margin-top: 6px; }
+  @media print {
+    :root { --page: #ffffff; }
+    .top { display: none; }
+    .wrap { max-width: none; padding: 0; }
+    h1 { margin-top: 0; }
+    h2, h3 { break-after: avoid; }
+    figure, .note, .warn, .card, tr { break-inside: avoid; }
+    figure img { max-height: 115mm; width: auto; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+  }
+  figure { margin: 12px 0 16px; }
+  figure img { max-width: 100%; border: 1px solid var(--border); border-radius: 10px; display: block; }
+  figure.half img { max-width: 420px; }
+  figcaption { color: var(--ink-2); font-size: 13px; margin-top: 4px; }
+  .pick { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; max-width: 420px; font-size: 14px; }
+  .pick div { padding: 5px 8px; border-radius: 6px; } .pick .sel { background: var(--note); font-weight: 700; }
+  @media print {
+    @page { size: A4; margin: 14mm 14mm 16mm; }
+    :root { color-scheme: light; --page: #fff; --surface: #fff; --ink: #191919; --ink-2: #555; --grid: #e2e2e2;
+            --border: rgba(0,0,0,.14); --s1: #1f6fc8; --note: #eef4fb; --warn-bg: #fff6e5; }
+    body { background: #fff; font-size: 12.5px; }
+    .top button, .noprint { display: none !important; }
+    .wrap { padding: 0; max-width: none; }
+    h2 { break-after: avoid; } figure, table, .card, .note, .warn { break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="update.html" class="navlink noprint" data-i18n="ug.back">← Back to firmware update</a>
+    <button id="lang">繁體中文</button>
+  </div>
+
+  <article data-lang="en">
+    <h1>RFTag firmware update: factory guide</h1>
+    <p class="sub">How to install firmware on RFTags with the RFTag tools website. For production line staff and engineers.</p>
+    <div class="toc card">
+      <a href="#en-need">1. What you need</a><br><a href="#en-open">2. Open the page</a><br>
+      <a href="#en-connect">3. Connect and start</a><br><a href="#en-wait">4. Wait</a><br>
+      <a href="#en-pass">5. PASS</a><br><a href="#en-fail">6. FAIL</a><br>
+      <a href="#en-log">7. The log</a><br><a href="#en-trouble">8. Troubleshooting</a><br>
+      <a href="#en-eng">9. For engineers</a>
+    </div>
+
+    <h2 id="en-need">1. What you need</h2>
+    <ul>
+      <li>A computer with <b>Chrome</b> or <b>Edge</b> and internet access. Safari, Firefox and phones can't talk to USB devices.</li>
+      <li>A USB cable that carries <b>data</b>. A charge-only cable powers the RFTag but the computer won't see it.</li>
+      <li>The RFTag, charged and switched on.</li>
+      <li>The link from your engineer. For the GNSS test it is:<br><code>https://everbliss-green.github.io/cn_collector/update.html?fw=gnss-test&amp;lang=zh</code></li>
+    </ul>
+    <div class="warn">Close PuTTY, the Python tools and any other program that uses the RFTag's USB port. Only one program can use it at a time.</div>
+
+    <h2 id="en-open">2. Open the page</h2>
+    <p>Open the link in Chrome or Edge. Under <b>Firmware to install</b> you see the firmware the link chose, with “Chosen by the link you opened.” Check that it is the right one, for example <b>GNSS test firmware</b> <code>2.2.2-gnsstest+145</code>.</p>
+    <figure><img src="docs/img/update-en-page.jpg" alt="Firmware update page"><figcaption>The update page opened from the factory link.</figcaption></figure>
+    <p>Opened without a link, the page lists every published firmware. Pick one; the page remembers it next time.</p>
+    <figure class="half"><img src="docs/img/update-en-choose.jpg" alt="Firmware list"><figcaption>The firmware list (engineers).</figcaption></figure>
+
+    <h2 id="en-connect">3. Connect and start</h2>
+    <ol class="steps">
+      <li>Plug the RFTag into the computer and switch it on.</li>
+      <li>Click <span class="ui primary">Update an RFTag</span>. Chrome shows a list of ports.</li>
+      <li>Each RFTag appears as <b>three</b> ports. Pick the one with the <b>highest number</b>, then click <b>Connect</b>.
+        <div class="pick" style="margin-top:6px"><div>RFTag (COM5)</div><div>RFTag (COM6)</div><div class="sel">RFTag (COM7) ← highest number</div></div>
+        On a Mac the names look like <code>cu.usbmodem1101 / 1103 / 1105</code>: pick <code>1105</code>.</li>
+    </ol>
+    <div class="note">Picked the wrong port? The page says “That is not the update port.” Click <span class="ui primary">Update an RFTag</span> again and pick the highest number.</div>
+
+    <h2 id="en-wait">4. Wait (about 4 minutes)</h2>
+    <p>A card appears for the RFTag. Everything else happens by itself:</p>
+    <div class="flow"><span class="pill"><span class="dot"></span>Checking…</span><span class="arrow">→</span>
+      <span class="pill"><span class="dot"></span>Updating firmware (about 3 min)</span><span class="arrow">→</span>
+      <span class="pill"><span class="dot"></span>Restarting… (about 1 min)</span><span class="arrow">→</span>
+      <span class="pill"><span class="dot"></span>Checking the new firmware…</span><span class="arrow">→</span>
+      <span class="pill good"><span class="dot"></span>PASS</span></div>
+    <figure class="half"><img src="docs/img/update-en-upload.jpg" alt="Updating"><figcaption>Uploading: progress bar and time left.</figcaption></figure>
+    <figure class="half"><img src="docs/img/update-en-reboot.jpg" alt="Restarting"><figcaption>Restarting: the RFTag drops off USB for about a minute; the page finds it again.</figcaption></figure>
+    <div class="warn"><b>Keep the RFTag plugged in and switched on until PASS or FAIL.</b> You can start the next RFTag while this one updates: several RFTags can update at the same time, each with its own card.</div>
+
+    <h2 id="en-pass">5. PASS</h2>
+    <p>A green card with <b>✔ PASS</b> means the RFTag now runs exactly the chosen firmware: after the restart the page reads the running firmware and checks it matches. Unplug the RFTag and connect the next one.</p>
+    <figure class="half"><img src="docs/img/update-en-pass.jpg" alt="PASS"><figcaption>PASS, with the old and new versions.</figcaption></figure>
+    <p>An RFTag that already has the firmware passes at once, with nothing uploaded:</p>
+    <figure class="half"><img src="docs/img/update-en-already.jpg" alt="Already up to date"><figcaption>PASS · already up to date.</figcaption></figure>
+
+    <h2 id="en-fail">6. FAIL</h2>
+    <p>A red card with <b>✖ FAIL</b> says what went wrong and what to do. A failed or cancelled update never breaks the RFTag: it keeps its old firmware until the new one is fully uploaded and checked.</p>
+    <figure class="half"><img src="docs/img/update-en-fail.jpg" alt="FAIL"><figcaption>FAIL after the RFTag was unplugged.</figcaption></figure>
+    <table>
+      <tr><th>The card says</th><th>What to do</th></tr>
+      <tr><td>The RFTag was unplugged or lost power</td><td>Plug it back in (check the cable and battery) and click <span class="ui">Update again</span>.</td></tr>
+      <tr><td>The RFTag didn't come back after restarting</td><td>Unplug it, plug it back in, click <span class="ui">Update again</span>.</td></tr>
+      <tr><td>The RFTag stopped answering</td><td>Unplug it, plug it back in, click <span class="ui">Update again</span>.</td></tr>
+      <tr><td>Still running its old firmware / Update failed</td><td>Click <span class="ui">Update again</span>. <b>If it fails twice, set the RFTag aside for an engineer.</b></td></tr>
+    </table>
+
+    <h2 id="en-log">7. The log</h2>
+    <p>Every RFTag gets a row: number, time, result, old firmware, new firmware and time taken. The log stays in this browser until you clear it.</p>
+    <figure><img src="docs/img/update-en-log.jpg" alt="Log"><figcaption>The log under the cards.</figcaption></figure>
+    <p>At the end of each shift click <span class="ui">Download log (CSV)</span> and send the file to your engineer, then <span class="ui">Clear log</span>. Units are numbered in order (the update port can't report the RFTag's MAC address), so keep the RFTags in the same order as the log if they need to be traced.</p>
+
+    <h2 id="en-trouble">8. Troubleshooting</h2>
+    <table>
+      <tr><th>Problem</th><th>What to do</th></tr>
+      <tr><td>The port list is empty</td><td>The computer doesn't see the RFTag. Switch it on, use a data cable, try another USB port.</td></tr>
+      <tr><td>“Can't open that port”</td><td>Another program or another tab with this page is using it. Close it and try again.</td></tr>
+      <tr><td>The <span class="ui primary">Update an RFTag</span> button is gray</td><td>The firmware hasn't loaded or none is chosen. Check the message under the firmware list; reload the page.</td></tr>
+      <tr><td>“The link asks for firmware … which this site doesn't have”</td><td>The link is wrong or old. Ask your engineer for the current link.</td></tr>
+      <tr><td>The page says the browser isn't supported</td><td>Use Chrome or Edge on a computer.</td></tr>
+      <tr><td>The page was closed during an update</td><td>The RFTag keeps its old firmware. Open the page again and update it again.</td></tr>
+    </table>
+
+    <h2 id="en-eng">9. For engineers</h2>
+    <ul>
+      <li><b>Links:</b> <code>update.html?fw=&lt;id&gt;&amp;lang=zh</code> shows only that firmware, in Chinese. Ids: <code>gnss-test</code> (GNSS test firmware), <code>collect</code> (C/N0 collection firmware), <code>production</code> (production firmware, once published).</li>
+      <li><b>Publish a new firmware:</b> in rftag_firmware run <code>./build.sh --release --extraversion gnsstest</code>, then <code>tools/gnss_cn0_collector/publish_firmware.sh gnsstest</code>, then commit and push <code>firmware/</code> in the site repo. The page then offers the new version; the link stays the same.</li>
+      <li>The site is public: every published firmware can be downloaded by anyone with the URL.</li>
+    </ul>
+  </article>
+
+  <article data-lang="zh" hidden>
+    <h1>RFTag 韌體更新：工廠操作說明</h1>
+    <p class="sub">如何使用 RFTag 工具網站為 RFTag 安裝韌體。適用於產線人員與工程師。</p>
+    <div class="toc card">
+      <a href="#zh-need">1. 需要準備的東西</a><br><a href="#zh-open">2. 開啟頁面</a><br>
+      <a href="#zh-connect">3. 連接並開始</a><br><a href="#zh-wait">4. 等待</a><br>
+      <a href="#zh-pass">5. PASS</a><br><a href="#zh-fail">6. FAIL</a><br>
+      <a href="#zh-log">7. 紀錄</a><br><a href="#zh-trouble">8. 疑難排解</a><br>
+      <a href="#zh-eng">9. 給工程師</a>
+    </div>
+
+    <h2 id="zh-need">1. 需要準備的東西</h2>
+    <ul>
+      <li>一台可以上網、裝有 <b>Chrome</b> 或 <b>Edge</b> 的電腦。Safari、Firefox 和手機無法連接 USB 裝置。</li>
+      <li>一條可以傳輸<b>資料</b>的 USB 線。只能充電的線會讓 RFTag 有電，但電腦看不到它。</li>
+      <li>已充電並開機的 RFTag。</li>
+      <li>工程師提供的連結。GNSS 測試用的連結是：<br><code>https://everbliss-green.github.io/cn_collector/update.html?fw=gnss-test&amp;lang=zh</code></li>
+    </ul>
+    <div class="warn">請先關閉 PuTTY、Python 工具，以及其他正在使用 RFTag USB 埠的程式。同一時間只能有一個程式使用它。</div>
+
+    <h2 id="zh-open">2. 開啟頁面</h2>
+    <p>用 Chrome 或 Edge 開啟連結。在<b>要安裝的韌體</b>下方會看到連結選定的韌體，並顯示「已由您開啟的連結選定。」請確認韌體正確，例如 <b>GNSS 測試韌體</b> <code>2.2.2-gnsstest+145</code>。</p>
+    <figure><img src="docs/img/update-zh-page.jpg" alt="韌體更新頁面"><figcaption>從工廠連結開啟的更新頁面。</figcaption></figure>
+    <p>不透過連結開啟時，頁面會列出所有已發布的韌體。選擇一個；下次開啟時頁面會記住。</p>
+    <figure class="half"><img src="docs/img/update-zh-choose.jpg" alt="韌體清單"><figcaption>韌體清單（工程師用）。</figcaption></figure>
+
+    <h2 id="zh-connect">3. 連接並開始</h2>
+    <ol class="steps">
+      <li>把 RFTag 接上電腦並開機。</li>
+      <li>按 <span class="ui primary">更新 RFTag</span>。Chrome 會顯示序列埠清單。</li>
+      <li>每個 RFTag 會出現<b>三個</b>序列埠。請選<b>號碼最大</b>的那個，再按<b>連線</b>。
+        <div class="pick" style="margin-top:6px"><div>RFTag (COM5)</div><div>RFTag (COM6)</div><div class="sel">RFTag (COM7) ← 號碼最大</div></div>
+        在 Mac 上名稱類似 <code>cu.usbmodem1101 / 1103 / 1105</code>：請選 <code>1105</code>。</li>
+    </ol>
+    <div class="note">選錯序列埠？頁面會顯示「這不是更新埠。」再按一次 <span class="ui primary">更新 RFTag</span>，選號碼最大的序列埠即可。</div>
+
+    <h2 id="zh-wait">4. 等待（約 4 分鐘）</h2>
+    <p>頁面會出現這個 RFTag 的卡片。接下來都會自動完成：</p>
+    <div class="flow"><span class="pill"><span class="dot"></span>檢查中…</span><span class="arrow">→</span>
+      <span class="pill"><span class="dot"></span>更新韌體中（約 3 分鐘）</span><span class="arrow">→</span>
+      <span class="pill"><span class="dot"></span>重新開機中…（約 1 分鐘）</span><span class="arrow">→</span>
+      <span class="pill"><span class="dot"></span>檢查新韌體中…</span><span class="arrow">→</span>
+      <span class="pill good"><span class="dot"></span>PASS</span></div>
+    <figure class="half"><img src="docs/img/update-zh-upload.jpg" alt="更新中"><figcaption>上傳中：進度條和剩餘時間。</figcaption></figure>
+    <figure class="half"><img src="docs/img/update-zh-reboot.jpg" alt="重新開機"><figcaption>重新開機：RFTag 的 USB 會中斷約 1 分鐘，頁面會自動重新找到它。</figcaption></figure>
+    <div class="warn"><b>在出現 PASS 或 FAIL 之前，請保持 RFTag 連接並開機。</b>這個 RFTag 更新時，可以開始下一個：多個 RFTag 可以同時更新，每個都有自己的卡片。</div>
+
+    <h2 id="zh-pass">5. PASS</h2>
+    <p>綠色卡片顯示 <b>✔ PASS</b>，表示 RFTag 現在執行的正是所選的韌體：重新開機後，頁面會讀取 RFTag 正在執行的韌體並確認相符。請拔下 RFTag，接上下一個。</p>
+    <figure class="half"><img src="docs/img/update-zh-pass.jpg" alt="PASS"><figcaption>PASS，並顯示原版本和新版本。</figcaption></figure>
+    <p>已經是此韌體的 RFTag 會立即 PASS，不需上傳：</p>
+    <figure class="half"><img src="docs/img/update-zh-already.jpg" alt="已是最新"><figcaption>PASS · 已是最新。</figcaption></figure>
+
+    <h2 id="zh-fail">6. FAIL</h2>
+    <p>紅色卡片顯示 <b>✖ FAIL</b>，並說明原因和處理方式。更新失敗或取消都不會讓 RFTag 損壞：在新韌體完整上傳並檢查通過之前，RFTag 會繼續執行舊韌體。</p>
+    <figure class="half"><img src="docs/img/update-zh-fail.jpg" alt="FAIL"><figcaption>RFTag 被拔掉後顯示 FAIL。</figcaption></figure>
+    <table>
+      <tr><th>卡片顯示</th><th>處理方式</th></tr>
+      <tr><td>RFTag 被拔掉或沒電了</td><td>重新接上（檢查線材和電池），按 <span class="ui">重新更新</span>。</td></tr>
+      <tr><td>RFTag 重新開機後沒有回應</td><td>拔掉再接上，按 <span class="ui">重新更新</span>。</td></tr>
+      <tr><td>RFTag 沒有回應</td><td>拔掉再接上，按 <span class="ui">重新更新</span>。</td></tr>
+      <tr><td>仍在執行舊韌體／更新失敗</td><td>按 <span class="ui">重新更新</span>。<b>如果失敗兩次，請把 RFTag 放到一旁交給工程師。</b></td></tr>
+    </table>
+
+    <h2 id="zh-log">7. 紀錄</h2>
+    <p>每個 RFTag 都有一列紀錄：編號、時間、結果、原韌體、新韌體和耗時。紀錄會保存在這個瀏覽器中，直到清除為止。</p>
+    <figure><img src="docs/img/update-zh-log.jpg" alt="紀錄"><figcaption>卡片下方的紀錄。</figcaption></figure>
+    <p>每班結束時，按 <span class="ui">下載紀錄（CSV）</span> 並把檔案交給工程師，然後按 <span class="ui">清除紀錄</span>。裝置依順序編號（更新埠無法讀取 RFTag 的 MAC 位址），如需追溯，請讓 RFTag 保持與紀錄相同的順序。</p>
+
+    <h2 id="zh-trouble">8. 疑難排解</h2>
+    <table>
+      <tr><th>問題</th><th>解決方法</th></tr>
+      <tr><td>序列埠清單是空的</td><td>電腦看不到 RFTag。請開機、使用可傳輸資料的線、換一個 USB 埠。</td></tr>
+      <tr><td>「無法開啟這個序列埠」</td><td>有其他程式或另一個開著此頁面的分頁正在使用它。關閉後再試一次。</td></tr>
+      <tr><td><span class="ui primary">更新 RFTag</span> 按鈕是灰色的</td><td>韌體尚未載入或還沒選擇。請看韌體清單下方的訊息，並重新整理頁面。</td></tr>
+      <tr><td>「連結指定的韌體……不存在於此網站」</td><td>連結錯誤或已過期。請向工程師索取目前的連結。</td></tr>
+      <tr><td>頁面說不支援此瀏覽器</td><td>請在電腦上使用 Chrome 或 Edge。</td></tr>
+      <tr><td>更新期間關閉了頁面</td><td>RFTag 會保留原本的韌體。重新開啟頁面再更新一次。</td></tr>
+    </table>
+
+    <h2 id="zh-eng">9. 給工程師</h2>
+    <ul>
+      <li><b>連結：</b><code>update.html?fw=&lt;id&gt;&amp;lang=zh</code> 只顯示該韌體，並以中文開啟。可用的 id：<code>gnss-test</code>（GNSS 測試韌體）、<code>collect</code>（C/N0 收集韌體）、<code>production</code>（量產韌體，發布後可用）。</li>
+      <li><b>發布新韌體：</b>在 rftag_firmware 執行 <code>./build.sh --release --extraversion gnsstest</code>，再執行 <code>tools/gnss_cn0_collector/publish_firmware.sh gnsstest</code>，然後在網站 repo 提交並推送 <code>firmware/</code>。頁面會提供新版本，連結不變。</li>
+      <li>此網站是公開的：任何有網址的人都能下載已發布的韌體。</li>
+    </ul>
+  </article>
+</div>
+<script type="module">
+import { t, applyI18n, toggleLang, onLangChange } from "./i18n.js";
+const relabel = () => { document.getElementById("lang").textContent = t("lang.switch"); document.title = t("ug.title"); };
+applyI18n(); relabel();
+document.getElementById("lang").onclick = toggleLang;
+onLangChange(relabel);
+</script>
+</body>
+</html>

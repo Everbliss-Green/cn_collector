@@ -6,8 +6,8 @@
 # Enterprise Cloud with private Pages, so the firmware there is downloadable.
 #
 # To ship new firmware: in rftag_firmware run
-#   ./build.sh --release --extraversion collect
-#   tools/gnss_cn0_collector/publish_firmware.sh
+#   ./build.sh --release --extraversion gnsstest    (or collect, or --release for production)
+#   tools/gnss_cn0_collector/publish_firmware.sh gnsstest   (collect / rel)
 # then commit firmware/ here and push to main.
 
 name: Deploy C/N0 collector to Pages
@@ -35,14 +35,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check the published firmware matches its manifest
+      - name: Check every published firmware matches the catalog
         working-directory: firmware
         run: |
-          file=$(jq -r .file manifest.json)
-          want=$(jq -r .sha256 manifest.json)
-          got=$(sha256sum "$file" | cut -d' ' -f1)
-          echo "$(jq -r .version manifest.json): $got"
-          test "$got" = "$want"
+          jq -c '.firmware[]' catalog.json | while read -r f; do
+            file=$(jq -r .file <<<"$f"); want=$(jq -r .sha256 <<<"$f")
+            got=$(sha256sum "$file" | cut -d' ' -f1)
+            echo "$(jq -r .version <<<"$f"): $got"
+            test "$got" = "$want"
+          done
 
       - uses: actions/configure-pages@v5
 

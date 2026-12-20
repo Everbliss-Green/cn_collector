@@ -1,0 +1,40 @@
+{
+  "firmware": [
+    {
+      "id": "gnss-test",
+      "name": {
+        "en": "GNSS test firmware",
+        "zh": "GNSS 測試韌體"
+      },
+      "desc": {
+        "en": "For the factory GNSS test: the production firmware plus the GNSS commands (rftag gnss sats, watch, restart).",
+        "zh": "用於工廠 GNSS 測試：量產韌體加上 GNSS 指令（rftag gnss sats、watch、restart）。"
+      },
+      "file": "rftag_firmware_gnsstest.signed.bin",
+      "version": "2.2.2-gnsstest+145",
+      "label": "gnsstest",
+      "sha256": "cd376500949ce3e64a7e2f84e3098c20c28f598678b2171d8a71ba328486a2c0",
+      "image_hash": "9cae5b20bab0512eec84b5c96dcc8953008d3b46f5dd4fb3c4509bd001f2c93b",
+      "size": 600887,
+      "published": "2026-12-20T06:37:34Z"
+    },
+    {
+      "id": "collect",
+      "name": {
+        "en": "C/N0 collection firmware",
+        "zh": "C/N0 收集韌體"
+      },
+      "desc": {
+        "en": "For the C/N0 collector tool: the same GNSS commands, labelled for data collection.",
+        "zh": "用於 C/N0 記錄工具：相同的 GNSS 指令，標示為資料收集用。"
+      },
+      "file": "rftag_firmware_collect.signed.bin",
+      "version": "2.2.2-collect+144",
+      "label": "collect",
+      "sha256": "19ca8e282f3b47556a12aabc5e5e414e9acb7c958780e046eb6cf0d4e1372ea0",
+      "image_hash": "31679adf76db4bd7aceb4237f2d17392ea4000b6de9accd14a54f21228d409e5",
+      "size": 600884,
+      "published": "2026-12-20T06:37:35Z"
+    }
+  ]
+}
