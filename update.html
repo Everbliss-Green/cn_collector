@@ -174,6 +174,12 @@ const slotName = (img) => app.catalog.find((f) => f.image_hash === img?.hash)?.v
 const STYLE = { check: "", upload: "", reboot: "", verify: "", pass: "pass", already: "pass", fail: "fail", stopped: "" };
 const ICON = { pass: "✔", already: "✔", fail: "✖" };
 
+// When a tag comes back on USB (after its restart, or unplugged and plugged in again)
+// Chrome gives it a NEW SerialPort object; the old one never opens again.
+// Remember when each granted port (re)appeared so a card can find its tag again.
+const seenAt = new Map();
+if ("serial" in navigator) navigator.serial.addEventListener("connect", (e) => seenAt.set(e.target, Date.now()));
+
 class Card {
   constructor(port) {
     this.port = port;
@@ -223,12 +229,35 @@ class Card {
     renderCards();
   }
 
-  /** Wait for this tag's update port to come back after a reset. */
+  /** The tag left USB (restart or unplug): note when, and which port objects existed then. */
+  async markLost() {
+    this.lostAt = Date.now();
+    this.portsBefore = new Set(await navigator.serial.getPorts());
+  }
+
+  /** Ports that can be this card's tag: its own port object, and, after the tag left USB,
+   *  any granted RFTag port that (re)appeared since then. A tag that was already plugged in
+   *  (for example one that passed and is still connected) is never taken. */
+  async candidates() {
+    const list = [this.port];
+    if (this.lostAt == null) return list;
+    const busy = new Set(app.cards.filter((c) => c !== this && c.running).map((c) => c.port));
+    for (const p of await navigator.serial.getPorts()) {
+      if (p === this.port || busy.has(p) || portsInUse.has(p) || !isRftag(p)) continue;
+      const appeared = seenAt.get(p);
+      if ((appeared != null && appeared >= this.lostAt) || !this.portsBefore.has(p)) list.push(p);
+    }
+    return list;
+  }
+
+  /** Wait for this tag's update port to answer, following it to a new port object if needed. */
   async reopen(timeoutS) {
     const end = performance.now() + timeoutS * 1000;
     while (performance.now() < end) {
-      const r = await openSmp(this.port, 2);
-      if (r && r.io) return r;
+      for (const p of await this.candidates()) {
+        const r = await openSmp(p, 2);
+        if (r && r.io) { this.port = p; this.lostAt = null; return r; }
+      }
       await sleep(1500);
     }
     return null;
@@ -245,7 +274,7 @@ class Card {
     let conn = null, result = "fail", err = "";
     try {
       this.set("check"); this.say("up.msg.check");
-      conn = await this.reopen(10);
+      conn = await this.reopen(this.lostAt == null ? 10 : 20);
       if (!conn) throw new UsbGone("not found");
       let imgs = await conn.smp.list();
       const active = imgs.find((i) => i.slot === 0) || imgs[0];
@@ -270,6 +299,7 @@ class Card {
         await conn.smp.confirm(img.hash);
         this.progress(null);
         this.set("reboot"); this.say("up.msg.reboot");
+        await this.markLost();
         await conn.smp.reset();
         for (let i = 0; i < 40 && !conn.io.closed; i++) await sleep(500);
         await conn.io.close(); conn = null;
@@ -288,6 +318,7 @@ class Card {
       if (e.message === "stopped") { result = "stopped"; this.set("stopped"); this.say("up.msg.stopped"); }
       else {
         result = "fail";
+        if (this.lostAt == null && (e instanceof UsbGone || e instanceof SmpTimeout)) await this.markLost().catch(() => {});
         const key = e instanceof UsbGone ? "up.err.gone" : e instanceof SmpTimeout ? "up.err.noAnswer"
           : e.message === "notBack" ? "up.err.notBack" : e.message === "oldStill" ? "up.err.oldStill" : "up.err.other";
         err = e.message;
