@@ -270,7 +270,7 @@
   </article>
 </div>
 <script type="module">
-import { t, applyI18n, toggleLang, onLangChange } from "./i18n.js";
+import { t, applyI18n, toggleLang, onLangChange } from "./i18n.js?v=20261220";
 const relabel = () => { document.getElementById("lang").textContent = t("lang.switch"); document.title = t("ug.title"); };
 applyI18n(); relabel();
 document.getElementById("lang").onclick = toggleLang;

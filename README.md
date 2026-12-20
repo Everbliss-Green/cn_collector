@@ -67,3 +67,9 @@ with mcumgr over USB, including production builds.
 
 The log is kept in the browser (localStorage) until cleared; download it as CSV.
 The update port can't report the MAC, so the log numbers units instead.
+
+## Changing a .js file
+
+Browsers keep the scripts for 10 minutes, so every page imports them as `./i18n.js?v=YYYYMMDD`.
+When you change `i18n.js`, `smp.js` or `serial.js`, change that `?v=` number in **every** page and in `serial.js`
+(`grep -rn '?v=' *.html *.js`), or users get the new page with old scripts (labels show as `up.title` etc.).

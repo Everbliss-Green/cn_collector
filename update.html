@@ -143,9 +143,9 @@
 </div>
 
 <script type="module">
-import * as S from "./smp.js";
-import { t, applyI18n, toggleLang, onLangChange } from "./i18n.js";
-import { RFTAG, isRftag, sleep, portsInUse, openSmp, SmpTimeout, UsbGone } from "./serial.js";
+import * as S from "./smp.js?v=20261220";
+import { t, applyI18n, toggleLang, onLangChange } from "./i18n.js?v=20261220";
+import { RFTAG, isRftag, sleep, portsInUse, openSmp, SmpTimeout, UsbGone } from "./serial.js?v=20261220";
 
 const $ = (s, el = document) => el.querySelector(s);
 const LOG_KEY = "rftag_update_log";

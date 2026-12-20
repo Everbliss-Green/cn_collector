@@ -2,7 +2,7 @@
 // Used by update.html (factory firmware update). index.html still carries
 // its own copy of these classes.
 
-import * as S from "./smp.js";
+import * as S from "./smp.js?v=20261220";
 
 export const RFTAG = { usbVendorId: 0x1915, usbProductId: 0x520f };
 export const isRftag = (p) => {
